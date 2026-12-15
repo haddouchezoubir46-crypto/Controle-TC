@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lecteur Excel</title>
+<style>
+:root{
+  --bg:#f1f5f9;
+  --card:#ffffff;
+  --text:#0f172a;
+  --muted:#475569;
+  --line:#cbd5e1;
+  --head:#1e3a5f;
+  --head-text:#f8fafc;
+  --head-sub:#e2e8f0;
+  --head-sub-text:#334155;
+  --row-alt:#f8fafc;
+  --row-hover:#eff6ff;
+  --accent:#1d4ed8;
+  --accent-hover:#1e40af;
+  --accent-soft:#dbeafe;
+  --num:#047857;
+  --num-bg:#ecfdf5;
+  --gold:#b45309;
+  --gold-soft:#fef3c7;
+  --danger:#b91c1c;
+  --danger-soft:#fee2e2;
+  --shadow:0 4px 14px rgba(15,23,42,.06);
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1120;
+  --card:#111827;
+  --text:#f1f5f9;
+  --muted:#94a3b8;
+  --line:#1e293b;
+  --head:#1e293b;
+  --head-text:#f8fafc;
+  --head-sub:#0f172a;
+  --head-sub-text:#cbd5e1;
+  --row-alt:#151f32;
+  --row-hover:#1e293b;
+  --accent:#3b82f6;
+  --accent-hover:#60a5fa;
+  --accent-soft:rgba(59,130,246,.16);
+  --num:#34d399;
+  --num-bg:rgba(16,185,129,.12);
+  --gold:#fbbf24;
+  --gold-soft:rgba(245,158,11,.15);
+  --danger:#f87171;
+  --danger-soft:rgba(239,68,68,.15);
+  --shadow:0 6px 18px rgba(0,0,0,.35)
+}}
+:root[data-theme="dark"]{
+  --bg:#0b1120;
+  --card:#111827;
+  --text:#f1f5f9;
+  --muted:#94a3b8;
+  --line:#1e293b;
+  --head:#1e293b;
+  --head-text:#f8fafc;
+  --head-sub:#0f172a;
+  --head-sub-text:#cbd5e1;
+  --row-alt:#151f32;
+  --row-hover:#1e293b;
+  --accent:#3b82f6;
+  --accent-hover:#60a5fa;
+  --accent-soft:rgba(59,130,246,.16);
+  --num:#34d399;
+  --num-bg:rgba(16,185,129,.12);
+  --gold:#fbbf24;
+  --gold-soft:rgba(245,158,11,.15);
+  --danger:#f87171;
+  --danger-soft:rgba(239,68,68,.15);
+  --shadow:0 6px 18px rgba(0,0,0,.35)
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:18px;line-height:1.4}
+
+.app-header{
+  background:linear-gradient(135deg,#0f294a 0%,#1d4ed8 100%);
+  color:#fff;
+  padding:14px 20px;
+  border-radius:12px;
+  margin-bottom:14px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  box-shadow:var(--shadow);
+}
+.app-header h1{font-size:1.25rem;margin:0;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+.app-badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);padding:3px 10px;border-radius:999px;font-size:.76rem;font-weight:600;letter-spacing:.4px}
+
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.drop{
+  flex:1 1 280px;
+  border:2px dashed var(--accent);
+  background:linear-gradient(180deg,var(--card) 0%,var(--accent-soft) 100%);
+  border-radius:12px;
+  padding:16px 20px;
+  text-align:center;
+  cursor:pointer;
+  color:var(--accent);
+  font-weight:600;
+  transition:all .18s ease;
+  box-shadow:var(--shadow);
+}
+.drop:hover,.drop.over{border-style:solid;background:var(--accent-soft);transform:translateY(-1px)}
+.fmt-box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;box-shadow:var(--shadow);display:flex;align-items:center;gap:6px}
+label{font-size:.88rem;color:var(--muted);font-weight:600}
+select,button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);transition:all .15s ease}
+select:focus,button:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:linear-gradient(135deg,#059669 0%,#047857 100%);border-color:#047857;color:#fff;box-shadow:0 2px 8px rgba(4,120,87,.28)}
+button.primary:hover{filter:brightness(1.06);color:#fff}
+button.btn-accent{background:var(--accent);border-color:var(--accent);color:#fff}
+button.btn-accent:hover{background:var(--accent-hover);color:#fff}
+button.fx{color:var(--danger);border-color:transparent;background:var(--danger-soft);padding:6px 10px}
+button.fx:hover{background:var(--danger);color:#fff}
+
+.find{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.find .bar:last-child{margin-bottom:0}
+.find input{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);min-width:170px;flex:1 1 170px}
+.find input:focus{outline:none;border-color:var(--accent);background:var(--card);box-shadow:0 0 0 3px var(--accent-soft)}
+
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:.86rem}
+.tabs button.on{background:var(--head);border-color:var(--head);color:var(--head-text);box-shadow:0 2px 6px rgba(30,58,95,.25)}
+
+.info{font-size:.84rem;color:var(--muted);margin:6px 0 10px;padding:7px 12px;background:var(--card);border-left:4px solid var(--accent);border-radius:6px}
+
+.wrap{overflow:auto;max-width:100%;max-height:70vh;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+table{border-collapse:collapse;font-size:.89rem;width:max-content;min-width:100%}
+th,td{border:1px solid var(--line);padding:6px 10px;white-space:nowrap}
+thead th{position:sticky;top:0;background:var(--head);color:var(--head-text);z-index:2;font-weight:700;letter-spacing:.3px}
+thead tr.opt th{top:32px;background:var(--head-sub);color:var(--head-sub-text);font-weight:600;font-size:.75rem}
+tbody tr:first-child td{background:var(--accent-soft);font-weight:700;color:var(--text);border-bottom:2px solid var(--accent)}
+tbody tr:nth-child(even) td{background:var(--row-alt)}
+tbody tr:hover td{background:var(--row-hover)}
+tbody th{position:sticky;left:0;background:var(--head-sub);color:var(--head-sub-text);font-weight:600;text-align:center;z-index:1}
+td.n{text-align:right;color:var(--num);font-weight:700;font-variant-numeric:tabular-nums}
+td.motif-cell{padding:3px 5px}
+
+select.motif-sel{
+  font:inherit;
+  font-size:.85rem;
+  font-weight:600;
+  padding:4px 8px;
+  border-radius:6px;
+  border:1px solid var(--line);
+  background:var(--card);
+  color:var(--text);
+  width:100%;
+  min-width:195px;
+  cursor:pointer;
+}
+select.motif-sel.has-val{
+  background:var(--accent-soft);
+  border-color:var(--accent);
+  color:var(--accent);
+}
+select.motif-sel.is-empty{
+  background:var(--gold-soft);
+  border-color:#f59e0b;
+  color:var(--gold);
+}
+select.motif-sel:focus{outline:none;border-color:var(--accent)}
+
+th.s{cursor:pointer;user-select:none}
+th.s:hover{background:var(--accent)}
+
+.tot{
+  position:sticky;top:0;z-index:5;
+  display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-left:5px solid var(--num);
+  border-radius:12px;
+  padding:10px 16px;
+  margin-bottom:10px;
+  box-shadow:var(--shadow);
+}
+.tot b{color:var(--num);background:var(--num-bg);padding:2px 8px;border-radius:6px;font-variant-numeric:tabular-nums;font-size:1.08rem}
+.tot small{color:var(--muted)}
+#totl{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+.sig{
+  margin-left:auto;
+  font-size:.82rem;
+  color:var(--head-text);
+  background:var(--head);
+  padding:4px 12px;
+  border-radius:999px;
+  font-style:italic;
+  font-weight:700;
+}
+.hide{display:none}
+
+.sum-box{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-top:4px solid var(--accent);
+  border-radius:12px;
+  padding:14px 16px;
+  margin-bottom:12px;
+  box-shadow:var(--shadow);
+}
+.sum-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sum-title{font-weight:700;font-size:.98rem;color:var(--accent)}
+.sum-meta{font-size:.8rem;color:var(--muted);background:var(--bg);padding:3px 10px;border-radius:999px}
+.sum-single{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+.sum-picker{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 300px}
+.sum-picker select{min-width:230px;max-width:100%;font-weight:700;border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+.sum-kpis{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.sum-kpi{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:9px 16px;display:flex;flex-direction:column;gap:3px;min-width:185px}
+.sum-kpi.kpi-amt{border-left-color:var(--num);background:var(--num-bg)}
+.sum-kpi span{font-size:.76rem;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700}
+.sum-kpi b{font-size:1.2rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.sum-kpi.kpi-amt b{color:var(--num)}
+</style>
+</head>
+<body>
+<div class="app-header">
+  <h1>Contrôle &amp; Analyse Excel — TC</h1>
+  <span class="app-badge">Trésorerie • Suivi des Virements</span>
+</div>
+<div class="bar">
+  <div class="drop" id="drop">📂 Cliquez ici ou déposez votre fichier Excel (.xlsx, .xls, .csv)</div>
+  <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv" class="hide">
+  <div class="fmt-box">
+    <label for="sep">Format montants&nbsp;</label>
+    <select id="sep">
+      <option value=" |.">4 500.00</option>
+      <option value=" |,">4 500,00</option>
+      <option value=",|.">4,500.00</option>
+      <option value=".|,">4.500,00</option>
+    </select>
+  </div>
+</div>
+<div class="find">
+  <div id="flist"></div>
+  <div class="bar">
+  <button id="fadd" type="button">+ Ajouter un filtre</button>
+  <button id="freset" type="button">Réinitialiser</button>
+  <button id="fexport" type="button" class="primary hide">Exporter Excel (.xlsx)</button>
+  </div>
+</div>
+<datalist id="motifs-list"></datalist>
+<div class="sum-box hide" id="motif-sum">
+  <div class="sum-head">
+    <div class="sum-title" id="motif-sum-title">Récapitulatif par motif (MT_FICHE)</div>
+    <div class="sum-meta" id="motif-sum-meta"></div>
+  </div>
+  <div class="sum-single" id="motif-sum-body"></div>
+</div>
+<div class="tabs" id="tabs"></div>
+<div class="info" id="info">Aucun fichier chargé. Le fichier reste sur votre appareil, rien n’est envoyé.</div>
+<div class="tot hide" id="tot"><div id="totl"></div><div class="sig">Réalisé par Mr H. Zoubir</div></div>
+<div class="wrap hide" id="wrap"><table id="tbl"></table></div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+var wb=null, loadedName='Controle-TC.xlsx', current=0, cols={}, st={}, colOpts='';
+var $=function(id){return document.getElementById(id)};
+
+/* Liste des motifs classée par ordre alphabétique pour la colonne MOTIF (colonne Q) */
+var MOTIFS = [
+  "CHEQUES BANCAIRE",
+  "CHEQUES TRESOR",
+  "CNAS",
+  "ERREUR D'IMPUTATION",
+  "IRG",
+  "OEUVRES SOCIALES",
+  "SUBVENTION",
+  "TLS",
+  "TRANSFERT",
+  "VIREMENT BA -1M"
+].sort(function(a,b){ return a.localeCompare(b, 'fr', {sensitivity:'base'}); });
+
+(function initDatalist(){
+  var dl = $('motifs-list');
+  MOTIFS.forEach(function(m){
+    var opt = document.createElement('option');
+    opt.value = m;
+    dl.appendChild(opt);
+  });
+})();
+
+function isMotifCol(ws, r, c){
+  var colLetter = XLSX.utils.encode_col(c);
+  if(colLetter === 'Q') return true;
+  var h = ws[XLSX.utils.encode_cell({r:r.s.r, c:c})];
+  return !!(h && h.v !== undefined && String(h.v).trim().toUpperCase() === 'MOTIF');
+}
+
+
+function findMtFicheCol(ws, r){
+  var exact = -1, fallback = -1;
+  for(var c=r.s.c; c<=r.e.c; c++){
+    var hc = ws[XLSX.utils.encode_cell({r:r.s.r, c:c})];
+    if(!hc || hc.v === undefined || hc.v === null) continue;
+    var norm = String(hc.v).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if(norm === 'MTFICHE') return c;
+    if(exact === -1 && /^MT/.test(norm)) fallback = c;
+  }
+  return exact !== -1 ? exact : fallback;
+}
+
+var selectedSummaryMotif = '__ALL__';
+
+function findJourCol(ws, r){
+  for(var c=r.s.c; c<=r.e.c; c++){
+    var hc = ws[XLSX.utils.encode_cell({r:r.s.r, c:c})];
+    if(hc && hc.v !== undefined && hc.v !== null){
+      var hStr = String(hc.v).trim().toUpperCase();
+      if(hStr === 'JOUR' || hStr === 'JR' || hStr === 'JJ') return c;
+    }
+  }
+  return -1;
+}
+
+function renderMotifSummary(ws, r, f, rows, motifCols){
+  var box = $('motif-sum'), body = $('motif-sum-body'), titleEl = $('motif-sum-title'), metaEl = $('motif-sum-meta');
+  var mCol = -1;
+  for(var c=r.s.c; c<=r.e.c; c++){ if(motifCols[c]){ mCol = c; break; } }
+  if(mCol === -1){ box.classList.add('hide'); return; }
+
+  var ficheCol = findMtFicheCol(ws, r);
+  var jourCol = findJourCol(ws, r);
+  var ficheHeader = 'MT_FICHE';
+  if(ficheCol !== -1){
+    var fhCell = ws[XLSX.utils.encode_cell({r:r.s.r, c:ficheCol})];
+    if(fhCell && fhCell.v !== undefined && fhCell.v !== null && String(fhCell.v).trim() !== ''){
+      ficheHeader = String(fhCell.v).trim();
+    } else {
+      ficheHeader = XLSX.utils.encode_col(ficheCol);
+    }
+  }
+
+  var stats = {};
+  MOTIFS.forEach(function(m){
+    stats[m] = { motif: m, cents: 0, count: 0, isBalanceTC: false };
+  });
+  stats['BALANCE TC'] = { motif: 'BALANCE TC', cents: 0, count: 0, isBalanceTC: true };
+
+  var totalCents = 0, totalCount = 0;
+  for(var k=1; k<rows.length; k++){
+    var R = rows[k];
+    var mCell = ws[XLSX.utils.encode_cell({r:R, c:mCol})];
+    var rawM = (mCell && mCell.v !== undefined && mCell.v !== null) ? plain(mCell).trim() : '';
+    var jVal = '';
+    if(jourCol !== -1){
+      var jCell = ws[XLSX.utils.encode_cell({r:R, c:jourCol})];
+      if(jCell && jCell.v !== undefined && jCell.v !== null) jVal = String(jCell.v).trim();
+    }
+
+    var matchedKey = '';
+    if(rawM === ''){
+      matchedKey = 'BALANCE TC';
+    } else {
+      for(var i=0; i<MOTIFS.length; i++){
+        if(MOTIFS[i].toUpperCase() === rawM.toUpperCase()){
+          matchedKey = MOTIFS[i];
+          break;
+        }
+      }
+      if(!matchedKey){
+        matchedKey = (jVal === '33') ? 'BALANCE TC' : rawM;
+      }
+    }
+
+    if(!stats[matchedKey]){
+      stats[matchedKey] = { motif: matchedKey, cents: 0, count: 0, isBalanceTC: matchedKey === 'BALANCE TC' };
+    }
+    var amtCents = 0;
+    if(ficheCol !== -1){
+      var vCell = ws[XLSX.utils.encode_cell({r:R, c:ficheCol})];
+      var cv = cents(vCell);
+      if(cv !== null) amtCents = cv;
+    }
+    stats[matchedKey].cents += amtCents;
+    stats[matchedKey].count += 1;
+    totalCents += amtCents;
+    totalCount += 1;
+  }
+
+  var orderedKeys = Object.keys(stats).sort(function(a,b){
+    return a.localeCompare(b, 'fr', {sensitivity:'base'});
+  });
+  if(orderedKeys.length > 1){
+    orderedKeys.pop();
+  }
+
+  if(selectedSummaryMotif !== '__ALL__' && !stats[selectedSummaryMotif]){
+    selectedSummaryMotif = '__ALL__';
+  }
+
+  var curCount = selectedSummaryMotif === '__ALL__' ? totalCount : stats[selectedSummaryMotif].count;
+  var curCents = selectedSummaryMotif === '__ALL__' ? totalCents : stats[selectedSummaryMotif].cents;
+
+  titleEl.textContent = 'Synthèse par motif — ' + ficheHeader;
+  metaEl.textContent = ficheCol !== -1
+    ? ('Colonne montant : ' + XLSX.utils.encode_col(ficheCol) + ' (' + ficheHeader + ') • Motifs non identifiés / jour 33 : BALANCE TC')
+    : 'Colonne MT_FICHE non détectée (comptage des lignes uniquement)';
+
+  var opts = '<option value="__ALL__"' + (selectedSummaryMotif === '__ALL__' ? ' selected' : '') + '>Tous les motifs</option>';
+  for(var idx=0; idx<orderedKeys.length; idx++){
+    var kName = orderedKeys[idx];
+    opts += '<option value="' + esc(kName) + '"' + (selectedSummaryMotif === kName ? ' selected' : '') + '>' + esc(kName) + '</option>';
+  }
+
+  body.innerHTML =
+    '<div class="sum-picker">' +
+      '<label for="motif-sum-sel">Motif :</label>' +
+      '<select id="motif-sum-sel">' + opts + '</select>' +
+      '<button type="button" class="btn-accent" id="motif-sum-filter-btn">Filtrer le tableau</button>' +
+    '</div>' +
+    '<div class="sum-kpis">' +
+      '<div class="sum-kpi"><span>Nombre de virements</span><b>' + curCount + '</b></div>' +
+      '<div class="sum-kpi kpi-amt"><span>Montant global (' + esc(ficheHeader) + ')</span><b>' + fmtCents(curCents) + '</b></div>' +
+    '</div>';
+
+  box.classList.remove('hide');
+
+  $('motif-sum-sel').onchange = function(){
+    selectedSummaryMotif = this.value;
+    renderMotifSummary(ws, r, f, rows, motifCols);
+  };
+
+  $('motif-sum-filter-btn').onclick = function(){
+    var S = st[wb.SheetNames[current]];
+    if(!S) return;
+    if(selectedSummaryMotif === '__ALL__'){
+      S.fl = [{ c: S.c0, mode: 'eq', q: '' }];
+    } else if(selectedSummaryMotif === 'BALANCE TC'){
+      S.fl = [{ c: String(mCol), mode: 'eq', q: '' }];
+    } else {
+      S.fl = [{ c: String(mCol), mode: 'eq', q: selectedSummaryMotif }];
+    }
+    buildFilters(S);
+    render();
+  };
+}
+
+function group(str){
+  var p=$('sep').value.split('|'), t=p[0]==='' ? ' ' : p[0], d=p[1];
+  var neg=str.charAt(0)==='-'; if(neg) str=str.slice(1);
+  var parts=str.split('.');
+  var i=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,t==='\u00a0'?'\u00a0':t);
+  return (neg?'-':'')+i+d+parts[1];
+}
+/* retourne le montant formaté, ou null si la valeur n'est pas numérique */
+function money(cell){ var s0=moneyRaw(cell); return s0===null?null:group(s0).replace(/ /g,'\u00a0'); }
+function moneyRaw(cell){
+  var s;
+  if(cell.t==='n'){
+    if(!isFinite(cell.v)) return null;
+    s=cell.v.toFixed(2);
+  }
+  else if(cell.t==='s'){
+    var x=String(cell.v).trim().replace(/[\s\u00a0\u202f]/g,'').replace(',','.');
+    if(!/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(x)) return null;
+    var num=Number(x);
+    if(!isFinite(num)) return null;
+    s=num.toFixed(2);
+  } else return null;
+  return s;
+}
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function plain(cell){
+  if(cell.t==='d'){var d=cell.v,p=function(x){return String(x).padStart(2,'0')};return p(d.getUTCDate())+'/'+p(d.getUTCMonth()+1)+'/'+d.getUTCFullYear();}
+  if(cell.t==='b') return cell.v?'VRAI':'FAUX';
+  return cell.w!==undefined?cell.w:String(cell.v);
+}
+
+function initCols(ws,r){
+  var o={};
+  for(var c=r.s.c;c<=r.e.c;c++){
+    var h=ws[XLSX.utils.encode_cell({r:r.s.r,c:c})];
+    o[c]=!!(h&&h.t==='s'&&/^MT/i.test(String(h.v).trim()));
+  }
+  return o;
+}
+
+function monthNum(t){
+  t=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+  var tb=[['JANV',1],['JAN',1],['FEVR',2],['FEV',2],['MARS',3],['MAR',3],['AVR',4],['MAI',5],['JUIN',6],['JUIL',7],['AOUT',8],['AOU',8],['SEPT',9],['SEP',9],['OCT',10],['NOV',11],['DEC',12]];
+  for(var i=0;i<tb.length;i++) if(t.indexOf(tb[i][0])===0) return tb[i][1];
+  return 0;
+}
+function numKey(cell){
+  if(!cell||cell.v===undefined||cell.v===null||cell.v==='') return null;
+  if(cell.t==='n') return cell.v;
+  if(cell.t==='d') return cell.v.getTime();
+  if(cell.t!=='s') return NaN;
+  var s=String(cell.v).trim(), y, m;
+  var x=s.replace(/[\s\u00a0\u202f]/g,'').replace(',','.');
+  if(/^-?\d+(\.\d+)?$/.test(x)) return Number(x);
+  m=s.match(/^(\d{1,2})[-\/. ]+([A-Za-z\u00c0-\u00ff]+)\.?[-\/. ]+(\d{2,4})$/);
+  if(m){ var mo=monthNum(m[2]); if(mo){ y=+m[3]; if(y<100) y+=2000; return Date.UTC(y,mo-1,+m[1]); } }
+  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if(m){ y=+m[3]; if(y<100) y+=2000; return Date.UTC(y,+m[2]-1,+m[1]); }
+  return NaN;
+}
+function rowList(ws,r,f,S){
+  var list=[], R;
+  for(R=r.s.r+1;R<=r.e.r;R++) list.push(R);
+  S.fl.forEach(function(F){ var c=+F.c, mode=F.mode, q=(F.q||'').trim();
+  if(q!==''&&c>=0){
+    var qn=q.replace(/[\s\u00a0\u202f]/g,'').replace(',','.'), ql=q.toLowerCase();
+    list=list.filter(function(R){
+      var cell=ws[XLSX.utils.encode_cell({r:R,c:c})];
+      if(!cell||cell.v===undefined||cell.v===null||cell.v==='') return false;
+      var raw=f[c]?moneyRaw(cell):null, a, b;
+      if(raw!==null){
+        if(mode==='eq') return /^-?\d+(\.\d+)?$/.test(qn) && Number(qn).toFixed(2)===raw;
+        a=raw; b=qn;
+      } else {
+        a=plain(cell).toLowerCase().trim(); b=ql;
+        if(mode==='eq') return a===b;
+      }
+      return mode==='sw' ? a.indexOf(b)===0 : a.indexOf(b)>=0;
+    });
+  }
+  });
+  if(S.sc!==null){
+    var sc=S.sc, keys={}, allNum=true, any=false;
+    list.forEach(function(R){ var k=numKey(ws[XLSX.utils.encode_cell({r:R,c:sc})]); keys[R]=k; if(k!==null){any=true; if(isNaN(k)) allNum=false;} });
+    list.sort(function(x,y){
+      var ex=keys[x]===null, ey=keys[y]===null;
+      if(ex||ey) return ex===ey ? x-y : (ex?1:-1);
+      var d=(allNum&&any) ? keys[x]-keys[y] : plain(ws[XLSX.utils.encode_cell({r:x,c:sc})]).localeCompare(plain(ws[XLSX.utils.encode_cell({r:y,c:sc})]),'fr',{numeric:true,sensitivity:'base'});
+      return d!==0 ? d*S.dir : x-y;
+    });
+  }
+  return [r.s.r].concat(list);
+}
+function cents(cell){ if(!cell) return null; var s=moneyRaw(cell); return s===null?null:Number(s.replace('.','')); }
+function fmtCents(n){ var neg=n<0; n=Math.abs(n); var s=Math.floor(n/100)+'.'+String(n%100).padStart(2,'0'); return group((neg?'-':'')+s).replace(/ /g,'\u00a0'); }
+function showTotals(ws,r,f,rows){
+  var html='', c, k, shown, all, cnt, v, hc, R, n=rows.length-1, tot=r.e.r-r.s.r;
+  for(c=r.s.c;c<=r.e.c;c++){
+    if(!f[c]) continue;
+    shown=0; all=0; cnt=0;
+    for(R=r.s.r+1;R<=r.e.r;R++){ v=cents(ws[XLSX.utils.encode_cell({r:R,c:c})]); if(v!==null){all+=v;cnt++;} }
+    if(!cnt) continue;
+    for(k=1;k<rows.length;k++){ v=cents(ws[XLSX.utils.encode_cell({r:rows[k],c:c})]); if(v!==null) shown+=v; }
+    hc=ws[XLSX.utils.encode_cell({r:r.s.r,c:c})];
+    html+='<div><span>Total '+esc(hc&&hc.v!==undefined?plain(hc):XLSX.utils.encode_col(c))+'</span> <b>'+fmtCents(shown)+'</b>'+(n!==tot?' <small>(total du fichier : '+fmtCents(all)+')</small>':'')+'</div>';
+  }
+  $('totl').innerHTML=html; $('tot').classList.remove('hide');
+}
+function buildFilters(S){
+  var box=$('flist'); box.innerHTML='';
+  S.fl.forEach(function(F,i){
+    var d=document.createElement('div'); d.className='bar';
+    d.innerHTML='<select class="fc">'+colOpts+'</select><select class="fm"><option value="eq">valeur exacte</option><option value="in">contient</option><option value="sw">commence par</option></select><input class="fq" type="search" placeholder="Valeur recherchée" autocomplete="off"><button type="button" class="fx" title="Supprimer ce filtre">✕</button>';
+    var fc=d.querySelector('.fc'), fm=d.querySelector('.fm'), fq=d.querySelector('.fq');
+    fc.value=F.c; fm.value=F.mode; fq.value=F.q;
+    function syncDatalist(){
+      if(XLSX.utils.encode_col(+fc.value)==='Q') fq.setAttribute('list','motifs-list');
+      else fq.removeAttribute('list');
+    }
+    syncDatalist();
+    fc.onchange=function(){F.c=fc.value;syncDatalist();render()};
+    fm.onchange=function(){F.mode=fm.value;render()};
+    fq.oninput=function(){F.q=fq.value;render()};
+    d.querySelector('.fx').onclick=function(){ if(S.fl.length>1) S.fl.splice(i,1); else F.q=''; buildFilters(S); render(); };
+    box.appendChild(d);
+  });
+}
+function syncBar(ws,r,name){
+  var S=st[name]||(st[name]={sc:null,dir:1,c0:String(r.s.c),fl:[{c:String(r.s.c),mode:'eq',q:''}]});
+  var sel=$('flist');
+  if(sel.getAttribute('data-sheet')!==name){
+    var o='';
+    for(var c=r.s.c;c<=r.e.c;c++){var hc=ws[XLSX.utils.encode_cell({r:r.s.r,c:c})];o+='<option value="'+c+'">'+XLSX.utils.encode_col(c)+(hc&&hc.v!==undefined?' – '+esc(plain(hc)):'')+'</option>';}
+    colOpts=o; sel.setAttribute('data-sheet',name); buildFilters(S);
+  }
+}
+function buildMotifSelect(R, c, curVal){
+  var cls = curVal !== '' ? 'motif-sel has-val' : 'motif-sel is-empty';
+  var h='<select class="'+cls+'" data-r="'+R+'" data-c="'+c+'">';
+  h+='<option value="">-- Sélectionner un motif --</option>';
+  var found=false;
+  for(var i=0;i<MOTIFS.length;i++){
+    var m=MOTIFS[i];
+    var sel=(curVal.toUpperCase()===m.toUpperCase())?' selected':'';
+    if(sel) found=true;
+    h+='<option value="'+esc(m)+'"'+sel+'>'+esc(m)+'</option>';
+  }
+  if(curVal!=='' && !found){
+    h+='<option value="'+esc(curVal)+'" selected>'+esc(curVal)+'</option>';
+  }
+  h+='</select>';
+  return h;
+}
+function render(){
+  if(!wb) return;
+  var name=wb.SheetNames[current], ws=wb.Sheets[name];
+  var tabs=$('tabs'); tabs.innerHTML='';
+  wb.SheetNames.forEach(function(n,i){
+    var b=document.createElement('button'); b.textContent=n;
+    if(i===current) b.className='on';
+    b.onclick=function(){current=i;render()};
+    tabs.appendChild(b);
+  });
+  tabs.style.display=wb.SheetNames.length>1?'':'none';
+  if(!ws||!ws['!ref']){ $('tbl').innerHTML=''; $('tot').classList.add('hide'); $('info').textContent='Feuille vide.'; $('wrap').classList.remove('hide'); return; }
+  var r=XLSX.utils.decode_range(ws['!ref']);
+  if(!cols[name]) cols[name]=initCols(ws,r);
+  syncBar(ws,r,name);
+  var S=st[name];
+  var f=cols[name];
+  var motifCols={};
+  for(var mc=r.s.c;mc<=r.e.c;mc++) motifCols[mc]=isMotifCol(ws,r,mc);
+
+  var h='<thead><tr><th></th>';
+  for(var c=r.s.c;c<=r.e.c;c++) h+='<th class="s" data-s="'+c+'" title="Trier">'+XLSX.utils.encode_col(c)+(S.sc===c?(S.dir>0?' ▲':' ▼'):'')+'</th>';
+  h+='</tr><tr class="opt"><th>montant</th>';
+  for(c=r.s.c;c<=r.e.c;c++) h+='<th><input type="checkbox" data-c="'+c+'"'+(f[c]?' checked':'')+'></th>';
+  h+='</tr></thead><tbody>';
+  var nb=0, rows=rowList(ws,r,f,S);
+  for(var k=0;k<rows.length;k++){ var R=rows[k];
+    h+='<tr><th>'+(R+1)+'</th>';
+    for(c=r.s.c;c<=r.e.c;c++){
+      var cell=ws[XLSX.utils.encode_cell({r:R,c:c})];
+      if(k>0 && motifCols[c]){
+        var cur=(cell&&cell.v!==undefined&&cell.v!==null)?plain(cell).trim():'';
+        h+='<td class="motif-cell">'+buildMotifSelect(R,c,cur)+'</td>';
+        continue;
+      }
+      if(!cell||cell.v===undefined||cell.v===null||cell.v===''){h+='<td></td>';continue;}
+      var m=f[c]?money(cell):null;
+      if(m!==null){h+='<td class="n">'+m+'</td>';nb++;}
+      else h+='<td>'+esc(plain(cell))+'</td>';
+    }
+    h+='</tr>';
+  }
+  h+='</tbody>';
+  $('tbl').innerHTML=h;
+  $('wrap').classList.remove('hide');
+  $('fexport').classList.remove('hide');
+  showTotals(ws,r,f,rows);
+  renderMotifSummary(ws,r,f,rows,motifCols);
+  $('info').textContent='Feuille « '+name+' » : '+(rows.length-1)+' ligne(s) affichée(s) sur '+(r.e.r-r.s.r)+', '+nb+' montants formatés. Cliquez sur une lettre de colonne pour trier (▲, ▼, puis ordre d’origine) ; cochez « montant » pour formater une colonne.';
+  var cb=$('tbl').querySelectorAll('input[data-c]');
+  for(var i=0;i<cb.length;i++) cb[i].onchange=function(){f[this.getAttribute('data-c')]=this.checked;render()};
+  var sh=$('tbl').querySelectorAll('th[data-s]');
+  for(var j=0;j<sh.length;j++) sh[j].onclick=function(){var c2=+this.getAttribute('data-s'); if(S.sc===c2){ if(S.dir>0) S.dir=-1; else {S.sc=null;S.dir=1;} } else {S.sc=c2;S.dir=1;} render();};
+  var ms=$('tbl').querySelectorAll('select.motif-sel');
+  for(var mIdx=0;mIdx<ms.length;mIdx++) ms[mIdx].onchange=function(){
+    var rIdx=+this.getAttribute('data-r'), cIdx=+this.getAttribute('data-c'), val=this.value;
+    var addr=XLSX.utils.encode_cell({r:rIdx,c:cIdx});
+    if(val===''){ delete ws[addr]; }
+    else { ws[addr]={t:'s',v:val,w:val}; }
+    render();
+  };
+}
+
+function load(file){
+  if(!file) return;
+  loadedName=file.name||'Controle-TC.xlsx';
+  var rd=new FileReader();
+  rd.onload=function(e){
+    try{
+      wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
+      current=0; cols={}; st={}; $('flist').removeAttribute('data-sheet'); render();
+    }catch(err){ $('info').textContent='Impossible de lire ce fichier : '+err.message; }
+  };
+  rd.readAsArrayBuffer(file);
+}
+
+var drop=$('drop'), inp=$('file');
+drop.onclick=function(){inp.click()};
+inp.onchange=function(){load(inp.files[0])};
+drop.ondragover=function(e){e.preventDefault();drop.classList.add('over')};
+drop.ondragleave=function(){drop.classList.remove('over')};
+drop.ondrop=function(e){e.preventDefault();drop.classList.remove('over');load(e.dataTransfer.files[0])};
+function curS(){ return wb?st[wb.SheetNames[current]]:null; }
+$('fadd').onclick=function(){ var S=curS(); if(!S) return; S.fl.push({c:S.c0,mode:'eq',q:''}); buildFilters(S); };
+$('freset').onclick=function(){ var S=curS(); if(!S) return; S.fl=[{c:S.c0,mode:'eq',q:''}]; S.sc=null; S.dir=1; buildFilters(S); render(); };
+$('fexport').onclick=function(){
+  if(!wb) return;
+  var outName=loadedName.replace(/\.[^.]+$/,'')+'_modifie.xlsx';
+  XLSX.writeFile(wb, outName);
+};
+$('sep').onchange=render;
+</script>
+</body>
+</html>
