@@ -1,0 +1,35 @@
+name: Build EXE
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - name: Get your files
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install build tools
+        run: npm install --no-audit --no-fund
+      - name: Build the EXE
+        run: npx electron-builder --win --x64 --publish never
+      - name: Check the EXE
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path dist -Filter *.exe -File
+          if (-not $exe) { Write-Error 'No EXE was produced'; exit 1 }
+          $exe | ForEach-Object { '{0}  {1:N1} MB' -f $_.Name, ($_.Length / 1MB) }
+      - name: Save the EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-build
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 7
