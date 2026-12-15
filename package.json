@@ -1,0 +1,46 @@
+{
+  "name": "controle-tc",
+  "productName": "Controle-TC",
+  "version": "7.0.0",
+  "description": "Controle-TC",
+  "author": "Controle-TC",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.yourname.myapp",
+    "productName": "Controle-TC",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "package.json",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "portable": {
+      "artifactName": "${productName}.exe"
+    },
+    "nsis": {
+      "artifactName": "${productName}-Setup.exe"
+    }
+  }
+}
